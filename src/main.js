@@ -1,10 +1,10 @@
 import { World, SHOTS, PLACES, webglAvailable } from './world/world.js'
-import { RESIDENCES, FEATURES, FINISHES, BRAND, money, planSVG } from './data.js'
+import { PROJECT, LISTINGS, LEVELS } from './data.js'
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
 const calmQuery = matchMedia('(prefers-reduced-motion: reduce)')
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
-const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20C5 15 3 12 3 8.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.6C21 12 19 15 12 20Z"/></svg>'
+const away = m => m < 60 ? 'at the gate' : m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`
 
 /* ---------- static decoration ---------- */
 $$('.spread').forEach(h => {
@@ -20,46 +20,26 @@ const branch = (() => {
   return `<svg viewBox="0 0 900 640" aria-hidden="true"><defs><filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="13"/></filter></defs><g filter="url(#b)" fill="#0b0a09"><path d="M0 610C200 520 420 400 760 140" stroke="#0b0a09" stroke-width="7" fill="none"/>${s}</g></svg>`
 })()
 $$('.leaf').forEach(l => { l.innerHTML = branch })
-$('#cars').innerHTML = [0, 2, 3, 6].map(i => `<g transform="translate(${i * 75 + 17} 14)"><rect width="41" height="92" rx="13"/><path d="M5 30C14 24 27 24 36 30L33 40H8ZM8 70H33L35 79C27 83 14 83 6 79Z"/></g>`).join('')
-$('#walks').innerHTML = '<h3>On foot from the front door</h3>' + [...PLACES].sort((a, b) => a.min - b.min).slice(0, 6).map(p => `<a href="#/map/${p.id}">${p.name}<span><b>${p.min}</b><small>min</small></span></a>`).join('')
-$('#foot-contact').textContent = `${BRAND.phone}   ${BRAND.email}`
+$('#walks').innerHTML = '<h3>Distance from the building</h3>' + PLACES.filter(p => p.m > 60).slice(0, 6).map(p => `<a href="#/map/${p.id}">${p.name}<span><b>${away(p.m).split(' ')[0]}</b><small>${away(p.m).split(' ')[1]}</small></span></a>`).join('')
+$('#rera').textContent = PROJECT.rera
+$('#addr').innerHTML = `${PROJECT.full}<br>${PROJECT.address}<br>Plus code ${PROJECT.plusCode}`
+$$('[data-map]').forEach(a => { a.href = PROJECT.map })
+$('#listings').innerHTML = LISTINGS.map(l => `<article><div><h3>${l.title}</h3><p class="price">${l.price}</p><p>${l.note}</p><a class="btn" href="${l.url}" target="_blank" rel="noopener">View on 99acres</a><p class="fine">Source: ${l.source}. Availability and price may have changed.</p></div><dl>${l.facts.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></article>`).join('')
+const digits = PROJECT.phone.replace(/\D/g, '')
+$('#visit-acts').innerHTML = `<a class="btn solidbtn" href="${PROJECT.map}" target="_blank" rel="noopener">Directions in Google Maps</a>` + (digits ? `<a class="btn" href="tel:+${digits}">Call</a><a class="btn" href="https://wa.me/${digits}" target="_blank" rel="noopener">WhatsApp</a>` : '')
 
-const TYPES = [['Two bedrooms', 2, { beds: 2 }], ['Three bedrooms', 3, { beds: 3 }], ['Four bedrooms', 4, { beds: 4 }], ['With a terrace', 3, { feat: 'Terrace' }], ['With a fireplace', 4, { feat: 'Fireplace' }], ['Penthouses on two levels', 5, { feat: 'Penthouse' }]]
-const matches = (r, q) => q.beds ? r.beds === q.beds : r.features.includes(q.feat)
-$('#types').innerHTML = TYPES.map(([n, , q], i) => { const a = RESIDENCES.filter(r => matches(r, q)); return `<a href="#/residences" data-type="${i}">${n}<span>${a.length} homes from ${money(Math.min(...a.map(r => r.price)))}</span></a>` }).join('')
-const typePlan = i => { $('#type-plan').innerHTML = planSVG({ beds: TYPES[i][1], id: i }, true) }
-typePlan(0)
-$$('#types a').forEach((a, i) => {
-  a.onpointerenter = a.onfocus = () => typePlan(i)
-  a.onclick = () => { resetFilter(); const q = TYPES[i][2]; if (q.beds) F.beds.add(q.beds); else F.feat.add(q.feat); drawFilter(); drawCards() }
-})
-
-$('#n-min').textContent = Math.floor(Math.min(...RESIDENCES.map(r => r.area)))
-$('#n-max').textContent = Math.floor(Math.max(...RESIDENCES.map(r => r.area)))
-
-/* ---------- favourites ---------- */
-const store = { get() { try { return JSON.parse(localStorage.getItem('peristyle-favourites')) || [] } catch { return [] } }, set(v) { try { localStorage.setItem('peristyle-favourites', JSON.stringify(v)) } catch { /* private mode: keep in memory */ } } }
-const favs = new Set(store.get().filter(id => RESIDENCES.some(r => r.id === id)))
-const heart = id => `<button class="heart" data-fav="${id}" aria-pressed="${favs.has(id)}" aria-label="Favourite residence ${id}">${HEART}</button>`
-function syncFavs() {
-  $('#fav-n').textContent = favs.size || ''
-  $$('[data-fav]').forEach(b => b.setAttribute('aria-pressed', favs.has(b.dataset.fav)))
+/* ---------- brochure finish / May 2026 structure ---------- */
+function setStage(s) {
+  world?.setStage(s)
+  $$('[data-stage]').forEach(b => b.setAttribute('aria-pressed', b.dataset.stage === s))
+  $('#stage').setAttribute('aria-pressed', s === 'site')
 }
-function drawFavs() {
-  const list = RESIDENCES.filter(r => favs.has(r.id))
-  $('#favs').innerHTML = `<button class="x" data-close aria-label="Close">×</button><h2>Favourites</h2>` + (list.length
-    ? list.map(r => `<div class="fav-row">${planSVG(r)}<a href="#/residences/${r.id}">${r.beds} bedrooms, ${r.area} m²<small>House ${r.house}, floor ${r.floor}. ${money(r.price)}</small></a>${heart(r.id)}</div>`).join('')
-    : '<p>Nothing saved yet. Tap the heart on a residence to keep it here.</p><div class="acts"><a class="btn" href="#/residences">Browse residences</a></div>')
-}
-$('#fav-btn').onclick = () => { drawFavs(); $('#favs').showModal() }
+$$('[data-stage]').forEach(b => { b.onclick = () => setStage(b.dataset.stage) })
+
 document.addEventListener('click', e => {
-  const f = e.target.closest('[data-fav]')
-  if (f) { const id = f.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); store.set([...favs]); syncFavs(); if (f.closest('#favs')) drawFavs() }
-  if (e.target.closest('[data-close]') || e.target.matches('dialog')) e.target.closest('dialog')?.close()
-  if (e.target.closest('dialog a')) e.target.closest('dialog').close()
   const g = e.target.closest('[data-goto]')
   if (g) {
-    e.preventDefault(); closeMenu(); $$('dialog[open]').forEach(d => d.close())
+    e.preventDefault(); closeMenu()
     if (view !== 'home') { pendingGoto = g.dataset.goto; location.hash = '#/' } else goTo(g.dataset.goto)
   } else if (e.target.closest('#menu a')) closeMenu()
 })
@@ -73,83 +53,43 @@ burger.onclick = () => {
 }
 addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { closeMenu(); burger.focus() } })
 
-/* ---------- catalogue ---------- */
-const MAXA = Math.ceil(Math.max(...RESIDENCES.map(r => r.area))), MINA = Math.floor(Math.min(...RESIDENCES.map(r => r.area)))
-const MAXP = Math.ceil(Math.max(...RESIDENCES.map(r => r.price)) / 1e5) / 10, MINP = Math.ceil(Math.min(...RESIDENCES.map(r => r.price)) / 1e5) / 10
-const F = { house: new Set(), beds: new Set(), fin: new Set(), feat: new Set(), area: MAXA, price: MAXP, sort: 'price', n: 9 }
-function resetFilter() { for (const k of ['house', 'beds', 'fin', 'feat']) F[k].clear(); F.area = MAXA; F.price = MAXP; F.n = 9 }
-const press = (set, v, label) => `<button type="button" data-set="${set}" data-v="${v}" aria-pressed="${F[set].has(v)}">${label}</button>`
-Object.assign($('#f-area'), { min: MINA, max: MAXA, step: 1 }); Object.assign($('#f-price'), { min: MINP, max: MAXP, step: 0.1 })
-$('#siteplan').innerHTML = (() => {
-  const P = [[1, 14, 118, 96, 36], [2, 128, 112, 40, 40], [3, 190, 116, 56, 42], [4, 62, 22, 112, 34]]
-  return `<svg viewBox="0 0 270 190" role="group" aria-label="Choose a house"><path class="ln" d="M4 14H262V176H4ZM50 82H190V94H50Z"/>${P.map(([n, x, y, w, h]) => `<g tabindex="0" role="button" data-set="house" data-v="${n}" aria-pressed="false" aria-label="House ${n}"><path d="M${x} ${y}h${w}v${h}h${-w}ZM${x} ${y}l6 -9h${w}l-6 9M${x + w} ${y + h}l6 -9v${-h}"/><text x="${x + w / 2}" y="${y + h / 2 + 7}">${n}</text></g>`).join('')}</svg>`
-})()
-function drawFilter() {
-  $('#beds').innerHTML = [2, 3, 4, 5].map(b => press('beds', b, b === 5 ? '5' : b)).join('')
-  $('#fin').innerHTML = FINISHES.map(f => press('fin', f, f)).join(''); $('#feat').innerHTML = FEATURES.map(f => press('feat', f, f)).join('')
-  $$('#siteplan g').forEach(g => g.setAttribute('aria-pressed', F.house.has(+g.dataset.v)))
-  $('#f-area').value = F.area; $('#f-price').value = F.price; $('#o-area').textContent = F.area; $('#o-price').textContent = BRAND.currency + (+F.price).toFixed(1)
-}
-const card = r => `<article class="unit"><h2><a href="#/residences/${r.id}">${r.beds} bed, ${r.area} <small>m²</small></a></h2>${heart(r.id)}
-  <div class="row"><span>House ${r.house}<br>Floor ${r.floor} of ${r.floors}</span><b>${money(r.price)}</b></div><p>${[r.finish, ...r.features].join(', ')}</p>${planSVG(r)}</article>`
-function drawCards() {
-  const list = RESIDENCES.filter(r => (!F.house.size || F.house.has(r.house)) && (!F.beds.size || F.beds.has(r.beds)) && (!F.fin.size || F.fin.has(r.finish)) && [...F.feat].every(f => r.features.includes(f)) && r.area <= F.area && r.price <= F.price * 1e6)
-  const k = F.sort.replace('-', ''), d = F.sort[0] === '-' ? -1 : 1
-  list.sort((a, b) => (a[k] - b[k]) * d || a.price - b.price)
-  $('#count').textContent = `${list.length} ${list.length === 1 ? 'residence' : 'residences'}`
-  $('#cards').innerHTML = list.slice(0, F.n).map(card).join('') || '<p class="none">No residence fits all of that. Widen the price or area, or reset the filter.</p>'
-  $('#more').hidden = list.length <= F.n
-}
-const toggle = b => { const s = F[b.dataset.set], v = isNaN(b.dataset.v) ? b.dataset.v : +b.dataset.v; s.has(v) ? s.delete(v) : s.add(v); F.n = 9
-  const again = b.tagName === 'BUTTON' && `[data-set="${b.dataset.set}"][data-v="${b.dataset.v}"]`; drawFilter(); drawCards(); if (again) $(again)?.focus({ preventScroll: true }) }
-$('#filter').onclick = e => { const b = e.target.closest('[data-set]'); if (b) toggle(b) }
-$('#siteplan').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e.target) } }
-$('#filter').onsubmit = e => e.preventDefault()
-$('#filter').onreset = e => { e.preventDefault(); resetFilter(); drawFilter(); drawCards() }
-$('#f-area').oninput = e => { F.area = +e.target.value; F.n = 9; drawFilter(); drawCards() }
-$('#f-price').oninput = e => { F.price = +e.target.value; F.n = 9; drawFilter(); drawCards() }
-$('#sort').onchange = e => { F.sort = e.target.value; drawCards() }
-$('#more').onclick = () => { F.n += 9; drawCards() }
-function openDetail(r) {
-  const rows = [['Price', money(r.price)], ['Per m²', money(Math.round(r.price / r.area))], ['House', r.house], ['Floor', `${r.floor} of ${r.floors}`], ['Ceilings', `${r.ceiling} m`], ['Finish', r.finish], ['Features', r.features.join(', ') || 'None'], ['Number', r.id]]
-  $('#detail').innerHTML = `<button class="x" data-close aria-label="Close">×</button><h2>${r.beds} bedrooms, ${r.area} m²</h2>${planSVG(r, true)}<dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
-    <div class="acts"><a class="btn solidbtn" href="#/map/home-${r.id}">See it in the building</a><a class="btn" href="#/" data-goto="contact" data-about="${r.id}">Enquire</a>${heart(r.id).replace('class="heart"', 'class="heart" style="position:static"')}</div>`
-  if (!$('#detail').open) $('#detail').showModal()
-}
-$('#detail').addEventListener('click', e => { const a = e.target.closest('[data-about]'); if (a) $('#f-msg').value = `I would like to see residence ${a.dataset.about}` })
-$('#detail').addEventListener('close', () => { if (/^#\/residences\/\d/.test(location.hash)) history.replaceState(null, '', '#/residences') })
-
-/* ---------- enquiry form (front end only) ---------- */
-$('#form').onsubmit = e => {
-  e.preventDefault()
-  const bad = [$('#f-name'), $('#f-contact')].filter(i => { const b = !i.value.trim(); i.setAttribute('aria-invalid', b); return b })
-  if (bad.length) { $('#form-note').textContent = 'Please add your name and a way to reach you.'; bad[0].focus(); return }
-  $('#form-note').textContent = 'This is a preview without a server, so your enquiry was not sent. The form is ready to connect.'
-}
-
 /* ---------- 3D map ---------- */
 let kind = 'all', picked = null
-const PINS = [{ id: 'us', name: BRAND.name, x: 10, z: -2, h: 54, us: true }, ...PLACES]
+const PINS = [{ id: 'us', name: PROJECT.name, x: 0, z: 0, h: 23, us: true }, ...PLACES]
+const KINDS = [['all', 'All'], ['learn', 'Schools'], ['travel', 'Travel'], ['floors', 'Floors']]
 $('#pins').innerHTML = PINS.map(p => `<button data-pin="${p.id}" class="${p.us ? 'us' : ''}"><span>${p.name}</span></button>`).join('')
-$('#kinds').innerHTML = [['all', 'All'], ['culture', 'Culture'], ['nature', 'Green'], ['city', 'City']].map(([k, n]) => `<button data-kind="${k}" aria-pressed="${k === 'all'}">${n}</button>`).join('')
-function drawPlaces() { $('#place-list').innerHTML = PLACES.filter(p => kind === 'all' || p.kind === kind).map(p => `<button data-pin="${p.id}" class="${picked === p.id ? 'on' : ''}"><span>${p.name}</span><span>${p.min} min</span></button>`).join(''); $$('#pins button').forEach(b => b.classList.toggle('on', b.dataset.pin === picked)) }
+$('#kinds').innerHTML = KINDS.map(([k, n]) => `<button data-kind="${k}">${n}</button>`).join('')
+function drawPlaces() {
+  $$('#kinds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === kind))
+  $('#mapview').classList.toggle('floors', kind === 'floors')
+  $('#place-list').innerHTML = kind === 'floors'
+    ? LEVELS.map(l => `<button data-floor="${l.f}" class="${picked === 'f' + l.f ? 'on' : ''}"><span>${l.name}</span></button>`).join('')
+    : PLACES.filter(p => kind === 'all' || p.kind === kind).map(p => `<button data-pin="${p.id}" class="${picked === p.id ? 'on' : ''}"><span>${p.name}</span><span>${away(p.m)}</span></button>`).join('')
+  $$('#pins button').forEach(b => b.classList.toggle('on', b.dataset.pin === picked))
+}
 function mapCard(html) { $('#map-card').hidden = !html; if (html) $('#map-card').innerHTML = `<button class="x" id="map-x" aria-label="Close">×</button>${html}` }
 function pick(id) {
-  if (id === 'us') { picked = null; mapCard(''); drawPlaces(); world.halo.visible = false; world.flyTo([-190, 185, 300], [0, 10, 10]); return }
+  if (id === 'us') { picked = null; mapCard(''); drawPlaces(); world.home(); return }
   const p = PLACES.find(q => q.id === id); if (!p) return
-  picked = id; world.halo.visible = false; world.focusPlace(p); mapCard(`<h2>${p.name}</h2><p>${p.text}</p><p>${p.min} ${p.min === 1 ? 'minute' : 'minutes'} on foot</p>`); drawPlaces()
+  picked = id; world.focusPlace(p); mapCard(`<h2>${p.name}</h2><p>${p.text}</p>${p.m > 60 ? `<p>${away(p.m)} in a straight line</p>` : ''}`); drawPlaces()
+}
+function pickFloor(f) {
+  const l = LEVELS.find(q => q.f === f); if (!l) return
+  kind = 'floors'; picked = 'f' + f; world.focusFloor(f); mapCard(`<h2>${l.name}</h2><p>${l.text}</p>`); drawPlaces()
 }
 $('#mapview').onclick = e => {
-  const p = e.target.closest('[data-pin]'), k = e.target.closest('[data-kind]')
+  const p = e.target.closest('[data-pin]'), k = e.target.closest('[data-kind]'), f = e.target.closest('[data-floor]')
   if (p) pick(p.dataset.pin)
-  if (k) { kind = k.dataset.kind; $$('#kinds button').forEach(b => b.setAttribute('aria-pressed', b === k)); drawPlaces() }
+  if (f) pickFloor(+f.dataset.floor)
+  if (k) { const v = k.dataset.kind; if (v === 'floors') pickFloor(3); else { if (kind === 'floors') { picked = null; mapCard(''); world.home() } kind = v; drawPlaces() } }
   if (e.target.closest('#map-x')) { picked = null; mapCard(''); world.halo.visible = false; drawPlaces() }
 }
-$('#recentre').onclick = () => pick('us')
+$('#recentre').onclick = () => { if (kind === 'floors') kind = 'all'; pick('us') }
 $('#evening').onclick = e => { world.evening = !world.evening; e.target.setAttribute('aria-pressed', world.evening) }
+$('#stage').onclick = () => setStage(world.stage === 'site' ? 'design' : 'site')
 function movePins() {
   $$('#pins button').forEach((b, i) => {
-    const p = PINS[i], s = world.project(p.x, p.h + 6, p.z), show = s.on && (p.us || kind === 'all' || p.kind === kind)
+    const p = PINS[i], s = world.project(p.x, p.h + 6, p.z), show = s.on && (p.us ? kind !== 'floors' : kind === 'all' || p.kind === kind)
     b.style.visibility = show ? '' : 'hidden'; if (show) b.style.transform = `translate(${s.x}px,${s.y - 14}px)`
   })
 }
@@ -157,34 +97,32 @@ function movePins() {
 /* ---------- routing ---------- */
 let view = 'home', homeScroll = 0, pendingGoto = null, world = null
 function goTo(id) {
-  if (id === 'top0') return scrollTo({ top: 0, behavior: calmQuery.matches ? 'auto' : 'smooth' })
   const el = document.getElementById(id); if (!el) return
-  const y = el.offsetTop + (id === 'contact' ? el.offsetHeight - innerHeight : id === 'facade' ? innerHeight * 0.1 : 0)
+  const y = el.offsetTop + (id === 'visit' ? el.offsetHeight - innerHeight : id === 'building' ? innerHeight * 0.1 : 0)
   scrollTo({ top: y, behavior: calmQuery.matches || Math.abs(y - scrollY) > innerHeight * 8 ? 'auto' : 'smooth' })
 }
 function route() {
   const [, name = '', arg] = location.hash.split('/')
-  const next = name === 'residences' ? 'catalogue' : name === 'map' && world ? 'map' : 'home'
+  const next = (name === 'map' || name === 'floors') && world ? 'map' : 'home'
   if (view === 'home' && next !== 'home') homeScroll = scrollY
   const changed = next !== view, prev = view; view = next
   document.body.dataset.view = next
-  $('#home').hidden = next !== 'home'; $('#catalogue').hidden = next !== 'catalogue'; $('#mapview').hidden = next !== 'map'
-  document.title = { home: 'Peristyle residences', catalogue: 'Select a residence, Peristyle', map: '3D area map, Peristyle' }[next]
+  $('#home').hidden = next !== 'home'; $('#mapview').hidden = next !== 'map'
+  document.title = next === 'home' ? 'Vijaya Enclave, Muzaffarpur' : name === 'floors' ? 'Floors, Vijaya Enclave' : '3D area map, Vijaya Enclave'
   if (world) {
     if (next === 'map') {
-      const home = arg?.startsWith('home-') && RESIDENCES.find(r => r.id === arg.slice(5))
-      $('#evening').setAttribute('aria-pressed', false); picked = null; mapCard('')
-      world.enterMap(home); if (calmQuery.matches) world.controls.autoRotate = false
-      if (home) mapCard(`<h2>House ${home.house}, floor ${home.floor}</h2><p>${home.beds} bedrooms, ${home.area} m². The lit band marks the floor.</p><a class="btn" href="#/residences/${home.id}">Back to the plan</a>`)
-      else if (arg) pick(arg)
+      const floors = name === 'floors'
+      $('#evening').setAttribute('aria-pressed', false); $('#map-title').textContent = floors ? 'Explore the floors' : '3D area map'
+      picked = null; mapCard(''); kind = floors ? 'floors' : 'all'
+      world.enterMap(floors ? 3 : undefined); if (calmQuery.matches) world.controls.autoRotate = false
+      if (floors) pickFloor(arg === undefined ? 3 : +arg); else if (arg) pick(arg)
       drawPlaces()
     } else if (prev === 'map') world.leaveMap()
   }
   if (changed) {
-    if (next === 'home') { measure(); scrollTo(0, homeScroll); if (world) world.pos = homeScroll } else if (next === 'catalogue') scrollTo(0, 0)
+    if (next === 'home') { measure(); scrollTo(0, homeScroll); if (world) world.pos = homeScroll }
   }
   if (pendingGoto && next === 'home') { goTo(pendingGoto); pendingGoto = null }
-  if (next === 'catalogue' && arg) { const r = RESIDENCES.find(q => q.id === arg); if (r) openDetail(r) }
   tone()
 }
 addEventListener('hashchange', route)
@@ -236,7 +174,7 @@ let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() 
 addEventListener('pointermove', e => { if (world && e.pointerType === 'mouse') { world.pointer.x = e.clientX / innerWidth * 2 - 1; world.pointer.y = e.clientY / innerHeight * 2 - 1 } }, { passive: true })
 
 /* ---------- start ---------- */
-drawFilter(); drawCards(); syncFavs(); measure(); heroFrame()
+measure(); heroFrame()
 async function start() {
   if (!webglAvailable()) throw new Error('WebGL 2 is not available')
   const w = new World($('#gl'))
@@ -247,7 +185,7 @@ async function start() {
 }
 start().catch(err => {
   console.error(err); document.body.classList.add('nogl')
-  $$('figure').forEach(f => { f.hidden = true }); $$('a[href^="#/map"]').forEach(a => { a.hidden = true })
+  $$('figure').forEach(f => { f.hidden = true }); $$('a[href^="#/map"],a[href^="#/floors"]').forEach(a => { a.hidden = true })
 }).finally(async () => {
   await document.fonts.ready
   document.body.classList.remove('loading'); route(); measure(); onScroll()
@@ -256,7 +194,7 @@ start().catch(err => {
   let last = performance.now()
   const loop = now => {
     const dt = Math.min(0.1, (now - last) / 1000); last = now
-    const covered = view === 'catalogue' || (view === 'home' && solids.some(s => scrollY >= s.a && scrollY + innerHeight <= s.b))
+    const covered = view === 'home' && solids.some(s => scrollY >= s.a && scrollY + innerHeight <= s.b)
     world.visible = !covered
     if (covered && view === 'home') world.pos = scrollY
     world.frame(dt, scrollY, calmQuery.matches)

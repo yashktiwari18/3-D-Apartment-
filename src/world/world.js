@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { makeTextures, box } from './kit.js'
-import { buildEstate, HOUSES, floorY, GROUND_H, FLOOR_H } from './estate.js'
+import { buildEstate, BLOCK, FLOORS, floorY, GROUND_H, FLOOR_H } from './estate.js'
 import { buildCity, PLACES } from './city.js'
 
 const C = h => new THREE.Color(h)
@@ -21,33 +21,32 @@ const shot = (p, t, fov, light, ex = 0) => {
   return { p: new THREE.Vector3(...p), yaw: Math.atan2(-d.x, -d.z), pitch: Math.asin(d.y), fov, light: LIGHT[light], ex }
 }
 export const SHOTS = {
-  hero: shot([-24, 15, 92], [-24, 21, 0], 32, 'studio'),
-  heroEnd: shot([-14, 15, 104], [-9, 27, 0], 32, 'studio'),
-  front: shot([0, 13, 118], [0, 30, 0], 33, 'studio'),
-  rake: shot([-2, 12, 27], [-34, 17, 5], 40, 'gold'),
-  rakeEnd: shot([-24, 24, 24], [-46, 27, 6], 40, 'gold'),
-  approach: shot([-14.5, 19.2, 27], [-14.5, 18.4, 0], 46, 'gold'),
-  inside: shot([-17.2, 18.6, 0.6], [-8, 15.6, 60], 58, 'sunset'),
-  insideEnd: shot([-15.8, 18.5, 3.6], [4, 15.4, 60], 58, 'sunset'),
-  aerial: shot([-190, 190, 300], [-10, 40, 10], 38, 'map'),
-  aerialEnd: shot([-60, 135, 225], [0, 42, -5], 38, 'map'),
-  court: shot([-31, 3.4, -19.5], [6, 6.5, -31], 48, 'day'),
-  courtEnd: shot([22, 2.6, -26.5], [-22, 9.5, -17], 48, 'day'),
-  dining: shot([-9.0, 18.35, 7.0], [-17.5, 17.55, -0.8], 47, 'room'),
-  diningEnd: shot([-12.4, 18.2, 6.6], [-16.4, 17.7, -1.6], 47, 'room'),
-  exploded: shot([66, 34, 78], [0, 33, 0], 36, 'studio', 0),
-  explodedEnd: shot([60, 46, 82], [-4, 42, 0], 40, 'studio', 1),
-  night: shot([26, 5, 62], [2, 15, 0], 42, 'night'),
-  nightEnd: shot([6, 7, 72], [0, 17, 0], 42, 'night'),
+  hero: shot([-9, 7.5, 58], [-9, 10.5, 0], 32, 'studio'),
+  heroEnd: shot([-4, 7.5, 64], [-2, 13, 0], 32, 'studio'),
+  front: shot([0, 7, 66], [0, 15, 0], 34, 'studio'),
+  rake: shot([-25, 5, 34], [-6, 11, 4], 42, 'gold'),
+  rakeEnd: shot([4, 12, 27], [-14, 12.5, 5], 42, 'gold'),
+  street: shot([-47, 2.4, 25], [-20, 11, -2], 50, 'gold'),
+  roof: shot([10, 22.6, -5], [-60, 9, 90], 52, 'sunset'),
+  roofEnd: shot([17, 22.8, -4], [90, 8, 110], 52, 'sunset'),
+  aerial: shot([-190, 170, 290], [-10, 30, 10], 38, 'map'),
+  aerialEnd: shot([-70, 95, 170], [0, 30, 0], 38, 'map'),
+  split: shot([-38, 15, 56], [-12, 13, 0], 38, 'day', 0),
+  splitEnd: shot([-44, 24, 66], [-14, 19, 0], 42, 'day', 1),
+  bays: shot([-31, 3.4, 22], [-8, 1.6, -6], 48, 'day', 1),
+  dining: shot([21.3, 14.45, 7.7], [13.2, 13.75, -0.2], 50, 'room'),
+  diningEnd: shot([18, 14.4, 7.6], [13.6, 13.8, -0.4], 50, 'room'),
+  night: shot([-34, 3, 44], [-6, 10, 0], 42, 'night'),
+  nightEnd: shot([-16, 5, 54], [-2, 11, 0], 42, 'night'),
 }
 // Stills rendered from the model at start-up and used as the site's pictures.
 const STILLS = {
-  colonnade: [shot([-4, 2, 13.4], [-40, 3.6, 9.2], 46, 'gold'), 900, 1100],
-  hearth: [shot([-13.6, 18.2, 6.2], [-18.6, 18, -2], 44, 'room'), 900, 1100],
-  pool: [shot([-20, 2, -17.5], [4, 5.5, -34], 50, 'day'), 1200, 860],
-  crown: [shot([-6, 47, 30], [12, 43, -2], 34, 'gold'), 900, 1100],
-  evening: [shot([-20, 3, 40], [2, 13, 0], 46, 'night'), 1200, 860],
-  table: [shot([-10.6, 18.0, 6.2], [-13.1, 17.75, 3.2], 40, 'room'), 900, 1100],
+  balconies: [shot([-34, 2, 25], [-23, 12, 6], 46, 'gold'), 900, 1100],
+  lane: [shot([-41, 2, 33], [-31, 6, -20], 52, 'day'), 900, 1100],
+  screen: [shot([-1, 4, 27], [-8, 11.5, 4], 40, 'gold'), 900, 1100],
+  room: [shot([10.6, 14.4, 7.8], [15.4, 13.7, 0], 52, 'room'), 900, 1100],
+  shell: [shot([-46, 2.2, 24], [-22, 11, -2], 50, 'day'), 1200, 860, 'site'],
+  design: [shot([-46, 2.2, 24], [-22, 11, -2], 50, 'day'), 1200, 860],
 }
 
 export function webglAvailable() {
@@ -79,9 +78,13 @@ export class World {
     const S = o => new THREE.MeshStandardMaterial(o)
     const M = this.M = {
       stone: S({ map: T.stone, roughness: 0.86 }), stoneDim: S({ map: T.stone, color: '#a39b8d', roughness: 0.95 }),
-      timber: S({ color: '#6b4f3a', roughness: 0.55 }),
-      glass: S({ map: T.rooms, emissiveMap: T.roomsLit, emissive: '#ffffff', roughness: 0.1, metalness: 0.55 }),
-      paving: S({ map: T.paving, roughness: 0.7 }), lawn: S({ color: '#4d5636', roughness: 1 }), bark: S({ color: '#4c4036', roughness: 1 }),
+      wallUp: S({ map: T.boards, roughness: 0.9 }), wallLow: S({ map: T.boards, roughness: 0.9 }), frame: S({ roughness: 0.9 }), white: S({ color: '#eee9df', roughness: 0.8 }),
+      sill: S({ color: '#b98a5e', roughness: 0.8 }), rail: S({ color: '#4a2f22', roughness: 0.5 }), shade: S({ color: '#4d4640', roughness: 1 }), jaali: S({ map: T.jaali, roughness: 0.9 }),
+      glass: S({ color: '#5d7486', roughness: 0.12, metalness: 0.5 }), glassLit: S({ color: '#7d8a92', emissive: '#ffb469', roughness: 0.14, metalness: 0.4 }), railGlass: S({ color: '#5aa3b8', roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.7 }),
+      paint: S({ color: '#fff', roughness: 0.28, metalness: 0.3 }), carGlass: S({ color: '#1c2227', roughness: 0.1, metalness: 0.5 }), boundary: S({ color: '#e3d3ae', roughness: 0.95 }), granite: S({ map: T.granite, color: '#6b6259', roughness: 0.35 }),
+      earth: S({ color: '#8a8462', roughness: 1 }), verge: S({ color: '#a3967c', roughness: 1 }), lane: S({ color: '#a19a8e', roughness: 0.95 }), asphalt: S({ color: '#6e6d6b', roughness: 0.9 }), ballast: S({ color: '#857a6e', roughness: 1 }),
+      field: S({ color: '#fff', roughness: 1 }), meadow: S({ color: '#7b7d50', roughness: 1 }), frameFar: S({ color: '#a9a49b', roughness: 0.9 }),
+      paving: S({ color: '#c9c4ba', roughness: 0.9 }), bark: S({ color: '#4c4036', roughness: 1 }),
       leaf: S({ map: T.leaves, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.9 }),
       water: S({ color: '#1c2422', roughness: 0.06, metalness: 0.7 }),
       oak: S({ map: T.oak, roughness: 0.5 }), walnut: S({ map: T.walnut, roughness: 0.5 }), table: S({ map: T.walnut, color: '#a29488', roughness: 0.34 }),
@@ -95,7 +98,7 @@ export class World {
       unit: new THREE.BoxGeometry(1, 1, 1), leg: new THREE.CylinderGeometry(0.014, 0.01, 0.44, 8),
     }
     await step(0.34)
-    this.estate = buildEstate(M, T); this.scene.add(this.estate.root)
+    this.estate = buildEstate(M); this.setStage('design'); this.scene.add(this.estate.root)
     await step(0.58)
     this.scene.add(buildCity(M))
     await step(0.74)
@@ -103,7 +106,7 @@ export class World {
     const sun = this.sun = new THREE.DirectionalLight('#fff', 1)
     const size = innerWidth < 800 ? 2048 : 4096
     sun.shadow.mapSize.set(size, size); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0002
-    Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 85, bottom: -85, near: 10, far: 520 })
+    Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 70, bottom: -70, near: 10, far: 520 })
     sun.target.position.set(0, 10, 0); this.scene.add(sun, sun.target)
     this.scene.fog = new THREE.FogExp2('#fff', 0.001)
 
@@ -113,13 +116,13 @@ export class World {
     const floor = new THREE.Mesh(new THREE.CircleGeometry(900, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#6b645a' })); floor.position.y = -6; envScene.add(floor)
     const pm = new THREE.PMREMGenerator(this.renderer)
     this.scene.environment = pm.fromScene(envScene, 0.02, 1, 2000).texture
-    for (const k of ['oak', 'walnut', 'table', 'plaster', 'dark', 'black', 'leather', 'ceramic', 'blossom', 'linen', 'rug', 'curtain', 'tint']) { M[k].envMap = this.scene.environment; M[k].envMapIntensity = 0.42 }
+    for (const k of ['granite', 'walnut', 'table', 'plaster', 'dark', 'black', 'leather', 'ceramic', 'blossom', 'linen', 'rug', 'curtain', 'tint']) { M[k].envMap = this.scene.environment; M[k].envMapIntensity = 0.42 }
 
     // residence highlight
     this.halo = new THREE.Mesh(box(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#ffb667', transparent: true, opacity: 0.42, depthWrite: false })); this.halo.visible = false; this.scene.add(this.halo)
 
     this.controls = new OrbitControls(this.camera, this.canvas)
-    Object.assign(this.controls, { enabled: false, enableDamping: true, dampingFactor: 0.06, minDistance: 70, maxDistance: 460, maxPolarAngle: 1.38, zoomSpeed: 0.7, autoRotateSpeed: 0.35 })
+    Object.assign(this.controls, { enabled: false, enableDamping: true, dampingFactor: 0.06, minDistance: 70, maxDistance: 620, maxPolarAngle: 1.38, zoomSpeed: 0.7, autoRotateSpeed: 0.35 })
     this.controls.addEventListener('start', () => { this.controls.autoRotate = false; this.fly = null })
     await step(0.84)
     this.stills = {}
@@ -161,24 +164,27 @@ export class World {
     this.sun.position.copy(L.dir).multiplyScalar(240).add(this.sun.target.position)
     this.scene.fog.color.copy(L.hor); this.scene.fog.density = L.fog
     this.scene.environmentIntensity = L.env; this.renderer.toneMappingExposure = L.exp
-    this.M.glass.emissiveIntensity = L.glow; this.M.cityWall.emissiveIntensity = L.glow * 0.6
-    const key = L.dir.toArray().map(v => v.toFixed(2)).join() + this.state.ex.toFixed(2)
+    this.M.glassLit.emissiveIntensity = this.stage === 'site' ? 0 : L.glow; this.M.cityWall.emissiveIntensity = L.glow * 0.6
+    const key = L.dir.toArray().map(v => v.toFixed(2)).join() + this.state.ex.toFixed(2) + this.stage + this.inside
     if (key !== this.sunKey) { this.sunKey = key; this.renderer.shadowMap.needsUpdate = true }
   }
 
   explode(v) {
     if (v === this.state.ex) return
     this.state.ex = v
-    this.estate.houses[2].userData.levels.forEach((l, i) => { l.position.y = l.userData.home + v * i * 2.5 })
+    this.estate.levels.forEach((l, i) => { l.position.y = l.userData.home + v * i * 2.6 })
   }
 
-  still(s, w, h) {
+  still(s, w, h, stage = 'design') {
+    this.setStage(stage)
     const r = this.renderer
     r.setPixelRatio(1); r.setSize(w, h, false)
     this.camera.aspect = w / h; this.applyShot(s, s, 0, false)
     this.camera.fov = s.fov; this.camera.updateProjectionMatrix()
     this.poolMode(s.p); r.render(this.scene, this.camera)
-    return this.canvas.toDataURL('image/jpeg', 0.86)
+    const url = this.canvas.toDataURL('image/jpeg', 0.86)
+    this.setStage('design')
+    return url
   }
 
   applyShot(a, b, t, drift = true) {
@@ -196,9 +202,21 @@ export class World {
     if (as < 1.25) f = Math.atan(Math.tan(f * Math.PI / 360) * Math.min(1.65, Math.pow(1.25 / as, 0.75))) * 360 / Math.PI
     if (Math.abs(f - this.camera.fov) > 0.001) { this.camera.fov = f; this.camera.updateProjectionMatrix() }
   }
+  /** The furnished room is only shown when the camera is in it. */
   poolMode(p) {
-    const near = p.z < -9 && p.z > -42 && p.y < 16
-    this.estate.pool.visible = near; this.estate.still.visible = !near
+    const v = p.x > 9.7 && p.x < 22.3 && p.z > -0.5 && p.z < 8.6 && p.y > 12.9 && p.y < 15.9
+    if (v !== this.inside) { this.inside = v; this.estate.setInside(v); this.renderer.shadowMap.needsUpdate = true }
+  }
+  /** 'design' is the brochure finish; 'site' is the bare structure photographed in May 2026. */
+  setStage(stage) {
+    if (stage === this.stage) return
+    this.stage = stage; const M = this.M, d = stage === 'design'
+    M.wallUp.color.set(d ? '#ecd9ab' : '#8f8b84'); M.wallLow.color.set(d ? '#c06a34' : '#87837c'); M.frame.color.set(d ? '#f0ebe1' : '#a09d97'); M.sill.color.set(d ? '#b98a5e' : '#96928b')
+    for (const k of ['wallUp', 'wallLow']) { M[k].map = d ? this.T.boards : this.T.stone; M[k].needsUpdate = true }
+    for (const k of ['glass', 'glassLit']) { M[k].color.set(d ? (k === 'glass' ? '#5d7486' : '#7d8a92') : '#1d1b19'); M[k].metalness = d ? 0.5 : 0; M[k].roughness = d ? 0.12 : 1 }
+    M.boundary.color.set(d ? '#e3d3ae' : '#aaa69e')
+    this.estate.levels.forEach(l => { if (l.userData.fit) l.userData.fit.visible = d; if (l.userData.coverFit) l.userData.coverFit.visible = d })
+    this.renderer.shadowMap.needsUpdate = true
   }
 
   resize() {
@@ -226,7 +244,6 @@ export class World {
       this.applyShot(a.shot, b.shot, t)
     }
     this.poolMode(this.camera.position)
-    this.estate.pool.material.uniforms.time.value = calm ? 0 : this.time
     this.sky.position.copy(this.camera.position)
     this.renderer.render(this.scene, this.camera)
     this.govern(dt)
@@ -245,21 +262,22 @@ export class World {
     this.halo.visible = false
     this.camera.position.set(-190, 230, 330); this.controls.target.set(0, 0, 0)
     this.controls.minDistance = 70
-    if (focus) { if (focus.house === 4) this.camera.position.set(-150, 190, -330); this.focusHome(focus) }
-    else { this.flyTo([-190, 185, 300], [0, 10, 10]); this.controls.autoRotate = true }
+    if (focus !== undefined) this.focusFloor(focus)
+    else { this.home(); this.controls.autoRotate = true }
   }
   leaveMap() { this.mode = 'home'; this.controls.enabled = false; this.controls.autoRotate = false; this.fly = null; this.halo.visible = false }
+  home() { this.halo.visible = false; this.controls.minDistance = 45; this.flyTo([-120, 105, 190], [0, 5, 10]) }
   flyTo(p, t, secs = 2.2) { this.fly = { p0: this.camera.position.clone(), t0: this.controls.target.clone(), p1: new THREE.Vector3(...p), t1: new THREE.Vector3(...t), k: 0, secs } }
   focusPlace(pl) {
-    const t = new THREE.Vector3(pl.x, pl.h * 0.4, pl.z), d = t.clone().setY(0).normalize().multiplyScalar(pl.id === 'garden' ? 120 : -30)
-    this.controls.autoRotate = false
-    this.flyTo([pl.x + d.x - 40, Math.max(75, pl.h * 1.1), pl.z + d.z + 125], t.toArray())
+    const near = pl.m < 60; this.controls.autoRotate = false; this.halo.visible = false
+    this.flyTo([pl.x + (near ? -50 : -60), near ? 45 : 120, pl.z + (near ? 90 : 190)], [pl.x, 0, pl.z], 2.8)
   }
-  focusHome(r) {
-    const h = HOUSES[r.house], y = floorY(r.floor - 1), hh = r.floor === 1 ? GROUND_H : FLOOR_H
-    this.halo.scale.set(h.w + 2.2, hh, h.d + 2.2); this.halo.position.set(h.x, y + hh / 2, h.z); this.halo.visible = true
-    this.controls.minDistance = 40; this.controls.autoRotate = false
-    this.flyTo([h.x - 34, Math.max(48, y + 22), h.z + (r.house === 4 ? -82 : 82)], [h.x, y, h.z])
+  /** 0 is the parking level, 1 to 5 are homes, 6 is the roof. */
+  focusFloor(f) {
+    const h = f === 0 ? GROUND_H : f > FLOORS ? 1.2 : FLOOR_H, y = floorY(f)
+    this.halo.scale.set(BLOCK.w, h, BLOCK.d); this.halo.position.set(-0.8, y + h / 2, 0.4); this.halo.visible = true
+    this.controls.minDistance = 30; this.controls.autoRotate = false
+    this.flyTo([-36, Math.max(9, y + 11), 62], [0, y, 0])
   }
   mapFrame(dt) {
     this.mapMix += ((this.evening ? 1 : 0) - this.mapMix) * (1 - Math.exp(-dt * 2.4))
@@ -269,7 +287,7 @@ export class World {
       this.camera.position.lerpVectors(f.p0, f.p1, t); this.camera.position.y += Math.sin(t * Math.PI) * Math.min(90, f.p0.distanceTo(f.p1) * 0.3); this.controls.target.lerpVectors(f.t0, f.t1, t)
       if (f.k === 1) this.fly = null
     }
-    const c = this.controls.target; c.x = Math.min(330, Math.max(-330, c.x)); c.z = Math.min(330, Math.max(-330, c.z)); c.y = Math.min(60, Math.max(0, c.y))
+    const c = this.controls.target; c.x = Math.min(950, Math.max(-600, c.x)); c.z = Math.min(500, Math.max(-1200, c.z)); c.y = Math.min(60, Math.max(0, c.y))
     this.controls.update(dt)
   }
   project(x, y, z) {

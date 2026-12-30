@@ -76,40 +76,7 @@ export function makeTextures() {
       g.fillStyle = seams; g.fillRect(0, y * h / rows, w, 2)
     }
   })
-  // Eight rows of rooms seen through glass: curtains, dark reveals, lamps.
-  const ROWS = 8
-  const drawRooms = lit => (g, w, h) => {
-    const q = rng(77)
-    g.fillStyle = lit ? '#000' : '#2b2926'; g.fillRect(0, 0, w, h)
-    const rh = h / ROWS
-    for (let y = 0; y < ROWS; y++) {
-      let x = 0
-      while (x < w) {
-        const l = 40 + q() * 90, on = q() < 0.42, k = q(), curtain = q() < 0.55
-        if (lit) {
-          if (on) {
-            const gr = g.createLinearGradient(0, y * rh, 0, y * rh + rh)
-            gr.addColorStop(0, `rgba(255,${190 + k * 30 | 0},${120 + k * 40 | 0},${0.55 + k * 0.4})`)
-            gr.addColorStop(1, `rgba(190,110,55,${0.35 + k * 0.3})`)
-            g.fillStyle = gr; g.fillRect(x, y * rh, l, rh)
-            g.fillStyle = '#1a0d05aa'; g.fillRect(x + l * k * 0.6, y * rh + rh * (0.55 + k * 0.2), l * 0.35, rh)
-          }
-        } else {
-          const v = 34 + k * 34
-          g.fillStyle = `rgb(${v + 6},${v + 3},${v})`; g.fillRect(x, y * rh, l, rh)
-        }
-        if (curtain) for (let i = 0; i < l * 0.45; i += 3) {
-          const v = 120 + 70 * Math.abs(Math.sin(i * 0.9)) + q() * 20
-          g.fillStyle = lit ? `rgba(${on ? '255,205,150' : '0,0,0'},${on ? 0.16 : 1})` : `rgb(${v},${v - 6},${v - 16})`
-          g.fillRect(x + i, y * rh, 3, rh)
-        }
-        x += l
-      }
-    }
-  }
-  const rooms = canvasTex(1024, 1024, drawRooms(false))
-  const roomsLit = canvasTex(1024, 1024, drawRooms(true))
-  // Old-town facades
+  // House fronts
   const facade = lit => canvasTex(256, 256, (g, w) => {
     const q = rng(5)
     g.fillStyle = lit ? '#000' : '#fff'; g.fillRect(0, 0, w, w)
@@ -129,8 +96,12 @@ export function makeTextures() {
       g.beginPath(); g.ellipse(0, 0, 11 + r() * 8, 3.6 + r() * 3, 0, 0, 7); g.fill(); g.restore()
     }
   }, { repeat: false })
+  // grooved wall boards, pierced screen, polished granite
+  const boards = canvasTex(64, 512, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) { g.fillStyle = '#8f8a82'; g.fillRect(0, y * 64, w, 4); g.fillStyle = '#ddd8d0'; g.fillRect(0, y * 64 + 4, w, 5) } })
+  const jaali = canvasTex(128, 128, (g, w) => { g.fillStyle = '#3a312b'; g.fillRect(0, 0, w, w); g.strokeStyle = '#efe6d6'; g.lineWidth = 9; for (const [x, y] of [[0, 0], [64, 64], [128, 0], [0, 128], [128, 128]]) { g.beginPath(); g.arc(x, y, 44, 0, 7); g.stroke() } g.strokeRect(0, 0, w, w) })
+  const granite = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#b9b2a8'; g.fillRect(0, 0, w, h); speckle(g, w, h, 9000, r, ['#8d867d', '#d8d2c9', '#5f5953', '#c9a98f'], 2); g.strokeStyle = '#7d766d'; g.lineWidth = 2; g.strokeRect(0, 0, w, h); g.strokeRect(0, 0, 256, 256); g.strokeRect(256, 256, 256, 256) })
   return {
-    stone, dark, paving, rooms, roomsLit, leaves, ROWS,
+    boards, jaali, granite, stone, dark, paving, leaves,
     oak: wood([172, 150, 124], '#5a4a3a'), walnut: wood([92, 72, 57], '#241a13'),
     facade: facade(false), facadeLit: facade(true),
   }
